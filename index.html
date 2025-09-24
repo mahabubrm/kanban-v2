@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kanban CRM | Sales Pipeline Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <style>
+        .kanban-column {
+            min-height: calc(100vh - 200px);
+        }
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        .engagement-bar {
+            height: 4px;
+            border-radius: 2px;
+        }
+        .drawer {
+            transition: transform 0.3s ease-in-out;
+        }
+        .drawer-open {
+            transform: translateX(0);
+        }
+        .benchmark-line {
+            height: 2px;
+            background-color: #e5e7eb;
+            position: relative;
+        }
+        .benchmark-line::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: var(--benchmark-percent);
+            height: 100%;
+            background-color: #9ca3af;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans">
+    <!-- Header -->
+    <header class="bg-white shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-4">
+                <h1 class="text-xl font-bold text-indigo-600">Kanban CRM</h1>
+                <div class="relative">
+                    <input type="text" placeholder="Quick search..." class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                    <i data-feather="search" class="absolute left-3 top-2.5 text-gray-400"></i>
+                </div>
+            </div>
+            <div class="flex items-center space-x-4">
+                <button class="flex items-center space-x-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition">
+                    <i data-feather="plus"></i>
+                    <span>Add Lead</span>
+                </button>
+                <div class="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center">
+                    <i data-feather="user" class="text-indigo-600"></i>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toolbar -->
+    <div class="bg-white border-b">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <div class="flex space-x-2">
+                    <div class="relative">
+                        <select class="appearance-none bg-gray-100 border border-gray-300 rounded-lg pl-3 pr-8 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                            <option>Owner: All</option>
+                            <option>Me</option>
+                            <option>Team</option>
+                        </select>
+                        <i data-feather="chevron-down" class="absolute right-3 top-2.5 text-gray-500 pointer-events-none" style="width: 16px; height: 16px;"></i>
+                    </div>
+                    <div class="relative">
+                        <select class="appearance-none bg-gray-100 border border-gray-300 rounded-lg pl-3 pr-8 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                            <option>Priority: All</option>
+                            <option>High</option>
+                            <option>Medium</option>
+                            <option>Low</option>
+                        </select>
+                        <i data-feather="chevron-down" class="absolute right-3 top-2.5 text-gray-500 pointer-events-none" style="width: 16px; height: 16px;"></i>
+                    </div>
+                    <div class="relative">
+                        <select class="appearance-none bg-gray-100 border border-gray-300 rounded-lg pl-3 pr-8 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                            <option>Industry: All</option>
+                            <option>Technology</option>
+                            <option>Finance</option>
+                            <option>Healthcare</option>
+                        </select>
+                        <i data-feather="chevron-down" class="absolute right-3 top-2.5 text-gray-500 pointer-events-none" style="width: 16px; height: 16px;"></i>
+                    </div>
+                </div>
+                <div class="flex space-x-2">
+                    <button class="flex items-center space-x-1 bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded-lg text-sm transition">
+                        <i data-feather="filter" style="width: 16px; height: 16px;"></i>
+                        <span>More Filters</span>
+                    </button>
+                    <button class="flex items-center space-x-1 bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded-lg text-sm transition">
+                        <i data-feather="refresh-cw" style="width: 16px; height: 16px;"></i>
+                        <span>Refresh</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Kanban Board -->
+    <div class="max-w-full overflow-x-auto px-4 py-6">
+        <div class="flex space-x-4 min-w-max">
+            <!-- New Column -->
+            <div class="w-72 bg-gray-50 rounded-lg shadow-sm kanban-column">
+                <div class="px-4 py-3 border-b flex justify-between items-center">
+                    <h3 class="font-medium text-gray-700">New</h3>
+                    <span class="bg-gray-200 text-gray-600 text-xs px-2 py-1 rounded-full">24</span>
+                </div>
+                <div class="p-3 space-y-3">
+                    <!-- Card Example -->
+                    <div class="card bg-white rounded-lg border border-gray-200 p-4 cursor-pointer transition" data-aos="fade-up">
+                        <div class="flex items-start space-x-3">
+                            <img src="http://static.photos/people/200x200/1" class="w-10 h-10 rounded-full object-cover">
+                            <div class="flex-1 min-w-0">
+                                <h4 class="font-medium text-gray-900 truncate">Sarah Johnson</h4>
+                                <p class="text-sm text-gray-500 truncate">Marketing Director at TechCorp</p>
+                                <div class="mt-2 flex items-center space-x-2">
+                                    <span class="bg-blue-100 text-blue-800 text-xs px-2 py-0.5 rounded">New</span>
+                                </div>
+                                <div class="mt-3 grid grid-cols-2 gap-2">
+                                    <div>
+                                        <p class="text-xs text-gray-500">Reply Rate</p>
+                                        <div class="flex items-center">
+                                            <span class="text-sm font-medium">34%</span>
+                                            <span class="text-xs text-green-500 ml-1">↑</span>
+                                        </div>
+                                        <div class="benchmark-line mt-1" style="--benchmark-percent: 27%"></div>
+                                        <p class="text-xs text-gray-400 mt-0.5">Avg 27%</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs text-gray-500">Engagement</p>
+                                        <div class="engagement-bar bg-gray-200 w-full mt-1">
+                                            <div class="engagement-bar bg-indigo-500" style="width: 65%"></div>
+                                        </div>
+                                        <p class="text-xs text-gray-400 mt-0.5">65/100</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-3 flex justify-between items-center">
+                            <div class="flex items-center text-xs text-gray-500">
+                                <i data-feather="calendar" style="width: 14px; height: 14px;" class="mr-1"></i>
+                                <span>Follow up in 2 days</span>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button class="text-gray-400 hover:text-gray-600">
+                                    <i data-feather="mail" style="width: 16px; height: 16px;"></i>
+                                </button>
+                                <button class="text-gray-400 hover:text-gray-600">
+                                    <i data-feather="message-square" style="width: 16px; height: 16px;"></i>
+                                </button>
+                                <button class="text-gray-400 hover:text-gray-600">
+                                    <i data-feather="linkedin" style="width: 16px; height: 16px;"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sent DM Column -->
+            <div class="w-72 bg-gray-50 rounded-lg shadow-sm kanban-column">
+                <div class="px-4 py-3 border-b flex justify-between items-center">
+                    <h3 class="font-medium text-gray-700">Sent DM</h3>
+                    <span class="bg-gray-200 text-gray-600 text-xs px-2 py-1 rounded-full">18</span>
+                </div>
+                <div class="p-3 space-y-3">
+                    <!-- Card Example -->
+                    <div class="card bg-white rounded-lg border border-gray-200 p-4 cursor-pointer transition" data-aos="fade-up">
+                        <div class="flex items-start space-x-3">
+                            <img src="http://static.photos/people/200x200/2" class="w-10 h-10 rounded-full object-cover">
+                            <div class="flex-1 min-w-0">
+                                <h4 class="font-medium text-gray-900 truncate">Michael Chen</h4>
+                                <p class="text-sm text-gray-500 truncate">CTO at StartupX</p>
+                                <div class="mt-2 flex items-center space-x-2">
+                                    <span class="bg-purple-100 text-purple-800 text-xs px-2 py-0.5 rounded">Sent DM</span>
+                                    <span class="bg-yellow-100 text-yellow-800 text-xs px-2 py-0.5 rounded">High</span>
+                                </div>
+                                <div class="mt-3 grid grid-cols-2 gap-2">
+                                    <div>
+                                        <p class="text-xs text-gray-500">Reply Rate</p>
+                                        <div class="flex items-center">
+                                            <span class="text-sm font-medium">22%</span>
+                                            <span class="text-xs text-red-500 ml-1">↓</span>
+                                        </div>
+                                        <div class="benchmark-line mt-1" style="--benchmark-percent: 27%"></div>
+                                        <p class="text-xs text-gray-400 mt-0.5">Avg 27%</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs text-gray-500">Engagement</p>
+                                        <div class="engagement-bar bg-gray-200 w-full mt-1">
+                                            <div class="engagement-bar bg-indigo-500" style="width: 42%"></div>
+                                        </div>
+                                        <p class="text-xs text-gray-400 mt-0.5">42/100</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-3 flex justify-between items-center">
+                            <div class="flex items-center text-xs text-gray-500">
+                                <i data-feather="calendar" style="width: 14px; height: 14px;" class="mr-1"></i>
+                                <span>Follow up today</span>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button class="text-gray-400 hover:text-gray-600">
+                                    <i data-feather="mail" style="width: 16px; height: 16px;"></i>
+                                </button>
+                                <button class="text-gray-400 hover:text-gray-600">
+                                    <i data-feather="message-square" style="width: 16px; height: 16px;"></i>
+                                </button>
+                                <button class="text-gray-400 hover:text-gray-600">
+                                    <i data-feather="linkedin" style="width: 16px; height: 16px;"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- In Progress Column -->
+            <div class="w-72 bg-gray-50 rounded-lg shadow-sm kanban-column">
+                <div class="px-4 py-3 border-b flex justify-between items-center">
+                    <h3 class="font-medium text-gray-700">In Progress</h3>
+                    <span class="bg-gray-200 text-gray-600 text-xs px-2 py-1 rounded-full">12</span>
+                </div>
+                <div class="p-3 space-y-3">
+                    <!-- Card Example -->
+                    <div class="card bg-white rounded-lg border border-gray-200 p-4 cursor-pointer transition" data-aos="fade-up">
+                        <div class="flex items-start space-x-3">
+                            <img src="http://static.photos/people/200x200/3" class="w-10 h-10 rounded-full object-cover">
+                            <div class="flex-1 min-w-0">
+                                <h4 class="font-medium text-gray-900 truncate">David Wilson</h4>
+                                <p class="text-sm text-gray-500 truncate">Sales Manager at EnterpriseCo</p>
+                                <div class="mt-2 flex items-center space-x-2">
+                                    <span class="bg-yellow-100 text-yellow-800 text-xs px-2 py-0.5 rounded">In Progress</span>
+                                    <span class="bg-green-100 text-green-800 text-xs px-2 py-0.5 rounded">$5.2k</span>
+                                </div>
+                                <div class="mt-3 grid grid-cols-2 gap-2">
+                                    <div>
+                                        <p class="text-xs text-gray-500">Reply Rate</p>
+                                        <div class="flex items-center">
+                                            <span class="text-sm font-medium">45%</span>
+                                            <span class="text-xs text-green-500 ml-1">↑</span>
+                                        </div>
+                                        <div class="benchmark-line mt-1" style="--benchmark-percent: 27%"></div>
+                                        <p class="text-xs text-gray-400 mt-0.5">Avg 27%</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs text-gray-500">Engagement</p>
+                                        <div class="engagement-bar bg-gray-200 w-full mt-1">
+                                            <div class="engagement-bar bg-indigo-500" style="width: 78%"></div>
+                                        </div>
+                                        <p class="text-xs text-gray-400 mt-0.5">78/100</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-3 flex justify-between items-center">
+                            <div class="flex items-center text-xs text-gray-500">
+                                <i data-feather="calendar" style="width: 14px; height: 14px;" class="mr-1"></i>
+                                <span>Meeting tomorrow</span>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button class="text-gray-400 hover:text-gray-600">
+                                    <i data-feather="mail" style="width: 16px; height: 16px;"></i>
+                                </button>
+                                <button class="text-gray-400 hover:text-gray-600">
+                                    <i data-feather="message-square" style="width: 16px; height: 16px;"></i>
+                                </button>
+                                <button class="text-gray-400 hover:text-gray-600">
+                                    <i data-feather="linkedin" style="width: 16px; height: 16px;"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Qualified Column -->
+            <div class="w-72 bg-gray-50 rounded-lg shadow-sm kanban-column">
+                <div class="px-4 py-3 border-b flex justify-between items-center">
+                    <h3 class="font-medium text-gray-700">Qualified</h3>
+                    <span class="bg-gray-200 text-gray-600 text-xs px-2 py-1 rounded-full">8</span>
+                </div>
+                <div class="p-3 space-y-3">
+                    <!-- Card Example -->
+                    <div class="card bg-white rounded-lg border border-gray-200 p-4 cursor-pointer transition" data-aos="fade-up">
+                        <div class="flex items-start space-x-3">
+                            <img src="http://static.photos/people/200x200/4" class="w-10 h-10 rounded-full object-cover">
+                            <div class="flex-1 min-w-0">
+                                <h4 class="font-medium text-gray-900 truncate">Emma Rodriguez</h4>
+                                <p class="text-sm text-gray-500 truncate">VP of Product at ScaleUp</p>
+                                <div class="mt-2 flex items-center space-x-2">
+                                    <span class="bg-green-100 text-green-800 text-xs px-2 py-0.5 rounded">Qualified</span>
+                                    <span class="bg-green-100 text-green-800 text-xs px-2 py-0.5 rounded">$8.7k</span>
+                                </div>
+                                <div class="mt-3 grid grid-cols-2 gap-2">
+                                    <div>
+                                        <p class="text-xs text-gray-500">Reply Rate</p>
+                                        <div class="flex items-center">
+                                            <span class="text-sm font-medium">51%</span>
+                                            <span class="text-xs text-green-500 ml-1">↑</span>
+                                        </div>
+                                        <div class="benchmark-line mt-1" style="--benchmark-percent: 27%"></div>
+                                        <p class="text-xs text-gray-400 mt-0.5">Avg 27%</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs text-gray-500">Engagement</p>
+                                        <div class="engagement-bar bg-gray-200 w-full mt-1">
+                                            <div class="engagement-bar bg-indigo-500" style="width: 89%"></div>
+                                        </div>
+                                        <p class="text-xs text-gray-400 mt-0.5">89/100</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-3 flex justify-between items-center">
+                            <div class="flex items-center text-xs text-gray-500">
+                                <i data-feather="calendar" style="width: 14px; height: 14px;" class="mr-1"></i>
+                                <span>Send proposal</span>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button class="text-gray-400 hover:text-gray-600">
+                                    <i data-feather="mail" style="width: 16px; height: 16px;"></i>
+                                </button>
+                                <button class="text-gray-400 hover:text-gray-600">
+                                    <i data-feather="message-square" style="width: 16px; height: 16px;"></i>
+                                </button>
+                                <button class="text-gray-400 hover:text-gray-600">
+                                    <i data-feather="linkedin" style="width: 16px; height: 16px;"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Call Booked Column -->
+            <div class="w-72 bg-gray-50 rounded-lg shadow-sm kanban-column">
+                <div class="px-4 py-3 border-b flex justify-between items-center">
+                    <h3 class="font-medium text-gray-700">Call Booked</h3>
+                    <span class="bg-gray-200 text-gray-600 text-xs px-2 py-1 rounded-full">5</span>
+                </div>
+                <div class="p-3 space-y-3">
+                    <!-- Card Example -->
+                    <div class="card bg-white rounded-lg border border-gray-200 p-4 cursor-pointer transition" data-aos="fade-up">
+                        <div class="flex items-start space-x-3">
+                            <img src="http://static.photos/people/200x200/5" class="w-10 h-10 rounded-full object-cover">
+                            <div class="flex-1 min-w-0">
+                                <h4 class="font-medium text-gray-900 truncate">James Peterson</h4>
+                                <p class="text-sm text-gray-500 truncate">CEO at GrowthLabs</p>
+                                <div class="mt-2 flex items-center space-x-2">
+                                    <span class="bg-blue-100 text-blue-800 text-xs px-2 py-0.5 rounded">Call Booked</span>
+                                    <span class="bg-green-100 text-green-800 text-xs px-2 py-0.5 rounded">$12.5k</span>
+                                </div>
+                                <div class="mt-3 grid grid-cols-2 gap-2">
+                                    <div>
+                                        <p class="text-xs text-gray-500">Reply Rate</p>
+                                        <div class="flex items-center">
+                                            <span class="text-sm font-medium">63%</span>
+                                            <span class="text-xs text-green-500 ml-1">↑</span>
+                                        </div>
+                                        <div class="benchmark-line mt-1" style="--benchmark-percent: 27%"></div>
+                                        <p class="text-xs text-gray-400 mt-0.5">Avg 27%</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs text-gray-500">Engagement</p>
+                                        <div class="engagement-bar bg-gray-200 w-full mt-1">
+                                            <div class="engagement-bar bg-indigo-500" style="width: 92%"></div>
+                                        </div>
+                                        <p class="text-xs text-gray-400 mt-0.5">92/100</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-3 flex justify-between items-center">
+                            <div class="flex items-center text-xs text-gray-500">
+                                <i data-feather="calendar" style="width: 14px; height: 14px;" class="mr-1"></i>
+                                <span>Call in 1 hour</span>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button class="text-gray-400 hover:text-gray-600">
+                                    <i data-feather="mail" style="width: 16px; height: 16px;"></i>
+                                </button>
+                                <button class="text-gray-400 hover:text-gray-600">
+                                    <i data-feather="message-square" style="width: 16px; height: 16px;"></i>
+                                </button>
+                                <button class="text-gray-400 hover:text-gray-600">
+                                    <i data-feather="linkedin" style="width: 16px; height: 16px;"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Proposal Column -->
+            <div class="w-72 bg-gray-50 rounded-lg shadow-sm kanban-column">
+                <div class="px-4 py-3 border-b flex justify-between items-center">
+                    <h3 class="font-medium text-gray-700">Proposal</h3>
+                    <span class="bg-gray-200 text-gray-600 text-xs px-2 py-1 rounded-full">3</span>
+                </div>
+                <div class="p-3 space-y-3">
+                    <!-- Card Example -->
+                    <div class="card bg-white rounded-lg border border-gray-200 p-4 cursor-pointer transition" data-aos="fade-up">
+                        <div class="flex items-start space-x-3">
+                            <img src="http://static.photos/people/200x200/6" class="w-10 h-10 rounded-full object-cover">
+                            <div class="flex-1 min-w-0">
+                                <h4 class="font-medium text-gray-900 truncate">Lisa Wong</h4>
+                                <p class="text-sm text-gray-500 truncate">CFO at FinTech Global</p>
+                                <div class="mt-2 flex items-center space-x-2">
+                                    <span class="bg-indigo-100 text-indigo-800 text-xs px-2 py-0.5 rounded">Proposal</span>
+                                    <span class="bg-green-100 text-green-800 text-xs px-2 py-0.5 rounded">$25k</span>
+                                </div>
+                                <div class="mt-3 grid grid-cols-2 gap-2">
+                                    <div>
+                                        <p class="text-xs text-gray-500">Reply Rate</p>
+                                        <div class="flex items-center">
+                                            <span class="text-sm font-medium">72%</span>
+                                            <span class="text-xs text-green-500 ml-1">↑</span>
+                                        </div>
+                                        <div class="benchmark-line mt-1" style="--benchmark-percent: 27%"></div>
+                                        <p class="text-xs text-gray-400 mt-0.5">Avg 27%</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs text-gray-500">Engagement</p>
+                                        <div class="engagement-bar bg-gray-200 w-full mt-1">
+                                            <div class="engagement-bar bg-indigo-500" style="width: 95%"></div>
+                                        </div>
+                                        <p class="text-xs text-gray-400 mt-0.5">95/100</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-3 flex justify-between items-center">
+                            <div class="flex items-center text-xs text-gray-500">
+                                <i data-feather="calendar" style="width: 14px; height: 14px;" class="mr-1"></i>
+                                <span>Follow up in 3 days</span>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button class="text-gray-400 hover:text-gray-600">
+                                    <i data-feather="mail" style="width: 16px; height: 16px;"></i>
+                                </button>
+                                <button class="text-gray-400 hover:text-gray-600">
+                                    <i data-feather="message-square" style="width: 16px; height: 16px;"></i>
+                                </button>
+                                <button class="text-gray-400 hover:text-gray-600">
+                                    <i data-feather="linkedin" style="width: 16px; height: 16px;"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Won/Lost Column -->
+            <div class="w-72 bg-gray-50 rounded-lg shadow-sm kanban-column">
+                <div class="px-4 py-3 border-b flex justify-between items-center">
+                    <h3 class="font-medium text-gray-700">Won/Lost</h3>
+                    <span class="bg-gray-200 text-gray-600 text-xs px-2 py-1 rounded-full">7</span>
+                </div>
+                <div class="p-3 space-y-3">
+                    <!-- Card Example -->
+                    <div class="card bg-white rounded-lg border border-gray-200 p-4 cursor-pointer transition" data-aos="fade-up">
+                        <div class="flex items-start space-x-3">
+                            <img src="http://static.photos/people/200x200/7" class="w-10 h-10 rounded-full object-cover">
+                            <div class="flex-1 min-w-0">
+                                <h4 class="font-medium text-gray-900 truncate">Robert Kim</h4>
+                                <p class="text-sm text-gray-500 truncate">Director at MegaCorp</p>
+                                <div class="mt-2 flex items-center space-x-2">
+                                    <span class="bg-green-100 text-green-800 text-xs px-2 py-0.5 rounded">Won</span>
+                                    <span class="bg-green-100 text-green-800 text-xs px-2 py-0.5 rounded">$18k</span>
+                                </div>
+                                <div class="mt-3 grid grid-cols-2 gap-2">
+                                    <div>
+                                        <p class="text-xs text-gray-500">Reply Rate</p>
+                                        <div class="flex items-center">
+                                            <span class="text-sm font-medium">68%</span>
+                                            <span class="text-xs text-green-500 ml-1">↑</span>
+                                        </div>
+                                        <div class="benchmark-line mt-1" style="--benchmark-percent: 27%"></div>
+                                        <p class="text-xs text-gray-400 mt-0.5">Avg 27%</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs text-gray-500">Engagement</p>
+                                        <div class="engagement-bar bg-gray-200 w-full mt-1">
+                                            <div class="engagement-bar bg-indigo-500" style="width: 97%"></div>
+                                        </div>
+                                        <p class="text-xs text-gray-400 mt-0.5">97/100</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-3 flex justify-between items-center">
+                            <div class="flex items-center text-xs text-gray-500">
+                                <i data-feather="calendar" style="width: 14px; height: 14px;" class="mr-1"></i>
+                                <span>Closed 2 days ago</span>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button class="text-gray-400 hover:text-gray-600">
+                                    <i data-feather="mail" style="width: 16px; height: 16px;"></i>
+                                </button>
+                                <button class="text-gray-400 hover:text-gray-600">
+                                    <i data-feather="message-square" style="width: 16px; height: 16px;"></i>
+                                </button>
+                                <button class="text-gray-400 hover:text-gray-600">
+                                    <i data-feather="linkedin" style="width: 16px; height: 16px;"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card Detail Drawer (Hidden by default) -->
+    <div class="fixed inset-y-0 right-0 w-96 bg-white shadow-lg transform translate-x-full drawer" id="cardDetailDrawer">
+        <div class="h-full flex flex-col">
+            <!-- Drawer Header -->
+            <div class="px-6 py-4 border-b flex justify-between items-center">
+                <h3 class="text-lg font-medium">Lead Details</h3>
+                <button onclick="closeDrawer()" class="text-gray-400 hover:text-gray-500">
+                    <i data-feather="x"></i>
+                </button>
+            </div>
+            
+            <!-- Drawer Content -->
+            <div class="flex-1 overflow-y-auto p-6">
+                <!-- Profile Section -->
+                <div class="flex items-start space-x-4">
+                    <img src="http://static.photos/people/200x200/8" class="w-16 h-16 rounded-full object-cover">
+                    <div>
+                        <h4 class="text-xl font-semibold">Sarah Johnson</h4>
+                        <p class="text-gray-600">Marketing Director at TechCorp</p>
+                        <div class="mt-2 flex flex-wrap gap-2">
+                            <span class="bg-blue-100 text-blue-800 text-xs px-2 py-0.5 rounded">New</span>
+                            <span class="bg-gray-100 text-gray-800 text-xs px-2 py-0.5 rounded">Technology</span>
+                            <span class="bg-yellow-100 text-yellow-800 text-xs px-2 py-0.5 rounded">Medium</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Stats Section -->
+                <div class="mt-6 grid grid-cols-3 gap-4">
+                    <div class="bg-gray-50 p-3 rounded-lg">
+                        <p class="text-xs text-gray-500">Reply Rate</p>
+                        <div class="flex items-center">
+                            <span class="text-lg font-medium">34%</span>
+                            <span class="text-xs text-green-500 ml-1">↑</span>
+                        </div>
+                        <p class="text-xs text-gray-400 mt-1">Industry Avg: 27%</p>
+                    </div>
+                    <div class="bg-gray-50 p-3 rounded-lg">
+                        <p class="text-xs text-gray-500">Engagement</p>
+                        <div class="flex items-center">
+                            <span class="text-lg font-medium">65/100</span>
+                        </div>
+                        <div class="engagement-bar bg-gray-200 w-full mt-1">
+                            <div class="engagement-bar bg-indigo-500" style="width: 65%"></div>
+                        </div>
+                    </div>
+                    <div class="bg-gray-50 p-3 rounded-lg">
+                        <p class="text-xs text-gray-500">Potential Value</p>
+                        <div class="flex items-center">
+                            <span class="text-lg font-medium">$5,000</span>
+                        </div>
+                        <p class="text-xs text-gray-400 mt-1">Industry Avg: $4,200</p>
+                    </div>
+                </div>
+                
+                <!-- Tabs -->
+                <div class="mt-6 border-b border-gray-200">
+                    <nav class="-mb-px flex space-x-8">
+                        <button class="border-b-2 border-indigo-500 text-indigo-600 px-1 py-3 text-sm font-medium">LinkedIn DMs</button>
+                        <button class="border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 px-1 py-3 text-sm font-medium">Comments</button>
+                        <button class="border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 px-1 py-3 text-sm font-medium">Emails</button>
+                        <button class="border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 px-1 py-3 text-sm font-medium">WhatsApp</button>
+                    </nav>
+                </div>
+                
+                <!-- Conversation History -->
+                <div class="mt-4 space-y-4">
+                    <div class="bg-gray-50 p-4 rounded-lg">
+                        <div class="flex justify-between items-start">
+                            <div class="flex items-center space-x-2">
+                                <i data-feather="user" class="text-gray-400"></i>
+                                <span class="text-sm font-medium">You</span>
+                            </div>
+                            <span class="text-xs text-gray-500">2 days ago</span>
+                        </div>
+                        <p class="mt-2 text-sm">Hi Sarah, I came across your profile and noticed your work at TechCorp. Would love to connect and explore potential synergies.</p>
+                    </div>
+                    
+                    <div class="bg-white border p-4 rounded-lg">
+                        <div class="flex justify-between items-start">
+                            <div class="flex items-center space-x-2">
+                                <i data-feather="user" class="text-gray-400"></i>
+                                <span class="text-sm font-medium">Sarah Johnson</span>
+                            </div>
+                            <span class="text-xs text-gray-500">1 day ago</span>
+                        </div>
+                        <p class="mt-2 text-sm">Hi there, thanks for reaching out. What specifically are you interested in discussing?</p>
+                    </div>
+                </div>
+                
+                <!-- New Message -->
+                <div class="mt-6">
+                    <textarea rows="3" class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="Type your message..."></textarea>
+                    <div class="mt-2 flex justify-between items-center">
+                        <div class="flex space-x-2">
+                            <button class="text-gray-400 hover:text-gray-600">
+                                <i data-feather="paperclip"></i>
+                            </button>
+                            <button class="text-gray-400 hover:text-gray-600">
+                                <i data-feather="smile"></i>
+                            </button>
+                        </div>
+                        <button class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition">
+                            Send
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- AI Coaching & Playbooks -->
+                <div class="mt-8 bg-indigo-50 rounded-lg p-4">
+                    <div class="flex items-center justify-between">
+                        <h5 class="font-medium text-indigo-800">AI Coaching & Playbooks</h5>
+                        <button class="text-indigo-400 hover:text-indigo-600">
+                            <i data-feather="chevron-down"></i>
+                        </button>
+                    </div>
+                    <div class="mt-3 space-y-3">
+                        <div class="bg-white p-3 rounded-lg shadow-sm">
+                            <div class="flex items-start space-x-2">
+                                <div class="bg-indigo-100 p-1 rounded-full">
+                                    <i data-feather="zap" class="text-indigo-600" style="width: 16px; height: 16px;"></i>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-medium">No reply after 2 DMs</p>
+                                    <p class="text-xs text-gray-500 mt-1">Try this nurture comment strategy to re-engage:</p>
+                                    <ul class="text-xs text-gray-600 mt-1 list-disc list-inside">
+                                        <li>Comment on their recent post with value-add</li>
+                                        <li>Wait 2 days before following up</li>
+                                        <li>Use template: "Building on our previous conversation..."</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white p-3 rounded-lg shadow-sm">
+                            <div class="flex items-start space-x-2">
+                                <div class="bg-indigo-100 p-1 rounded-full">
+                                    <i data-feather="zap" class="text-indigo-600" style="width: 16px; height: 16px;"></i>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-medium">Your reply rate is above average</p>
+                                    <p class="text-xs text-gray-500 mt-1">Keep doing what you're doing! Your current approach is working well.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Drawer Footer -->
+            <div class="px-6 py-4 border-t flex justify-end space-x-3">
+                <button class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition">
+                    Cancel
+                </button>
+                <button class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition">
+                    Save Changes
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        AOS.init();
+        feather.replace();
+
+        function openDrawer() {
+            document.getElementById('cardDetailDrawer').classList.remove('translate-x-full');
+            document.getElementById('cardDetailDrawer').classList.add('drawer-open');
+        }
+
+        function closeDrawer() {
+            document.getElementById('cardDetailDrawer').classList.add('translate-x-full');
+            document.getElementById('cardDetailDrawer').classList.remove('drawer-open');
+        }
+
+        // Add click event to all cards to open the drawer
+        document.querySelectorAll('.card').forEach(card => {
+            card.addEventListener('click', openDrawer);
+        });
+    </script>
+</body>
+</html>
